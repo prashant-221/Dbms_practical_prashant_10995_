@@ -1,0 +1,181 @@
+===== Step 1 - Create the database and tables (DDL with PK / FK constraints) =====
++----------------------+
+| Tables_in_college_db |
++----------------------+
+| course               |
+| department           |
+| enrollment           |
+| faculty              |
+| student              |
++----------------------+
+
+===== Step 2 - Insert sample data (DML) =====
++------------+------+
+| tbl        | rows |
++------------+------+
+| department |    3 |
+| faculty    |    5 |
+| student    |    8 |
+| course     |    6 |
+| enrollment |   14 |
++------------+------+
+
+===== Step 3 - Table structures and primary keys (DESCRIBE) =====
+mysql> DESCRIBE department;
++-----------+-------------+------+-----+---------+----------------+
+| Field     | Type        | Null | Key | Default | Extra          |
++-----------+-------------+------+-----+---------+----------------+
+| dept_id   | int(11)     | NO   | PRI | NULL    | auto_increment |
+| dept_name | varchar(60) | NO   | UNI | NULL    |                |
+| building  | varchar(40) | YES  |     | NULL    |                |
++-----------+-------------+------+-----+---------+----------------+
+mysql> DESCRIBE faculty;
++--------------+--------------+------+-----+---------+----------------+
+| Field        | Type         | Null | Key | Default | Extra          |
++--------------+--------------+------+-----+---------+----------------+
+| faculty_id   | int(11)      | NO   | PRI | NULL    | auto_increment |
+| faculty_name | varchar(80)  | NO   |     | NULL    |                |
+| email        | varchar(100) | NO   | UNI | NULL    |                |
+| designation  | varchar(40)  | NO   |     | NULL    |                |
+| dept_id      | int(11)      | NO   | MUL | NULL    |                |
++--------------+--------------+------+-----+---------+----------------+
+mysql> DESCRIBE student;
++----------------+-------------------+------+-----+---------+----------------+
+| Field          | Type              | Null | Key | Default | Extra          |
++----------------+-------------------+------+-----+---------+----------------+
+| student_id     | int(11)           | NO   | PRI | NULL    | auto_increment |
+| student_name   | varchar(80)       | NO   |     | NULL    |                |
+| dob            | date              | NO   |     | NULL    |                |
+| gender         | enum('M','F','O') | NO   |     | NULL    |                |
+| email          | varchar(100)      | NO   | UNI | NULL    |                |
+| phone          | char(10)          | YES  |     | NULL    |                |
+| admission_year | year(4)           | NO   |     | NULL    |                |
+| dept_id        | int(11)           | NO   | MUL | NULL    |                |
++----------------+-------------------+------+-----+---------+----------------+
+mysql> DESCRIBE course;
++-------------+--------------+------+-----+---------+-------+
+| Field       | Type         | Null | Key | Default | Extra |
++-------------+--------------+------+-----+---------+-------+
+| course_id   | varchar(10)  | NO   | PRI | NULL    |       |
+| course_name | varchar(100) | NO   |     | NULL    |       |
+| credits     | tinyint(4)   | NO   |     | NULL    |       |
+| dept_id     | int(11)      | NO   | MUL | NULL    |       |
+| faculty_id  | int(11)      | NO   | MUL | NULL    |       |
++-------------+--------------+------+-----+---------+-------+
+mysql> DESCRIBE enrollment;
++---------------+-------------+------+-----+---------+----------------+
+| Field         | Type        | Null | Key | Default | Extra          |
++---------------+-------------+------+-----+---------+----------------+
+| enrollment_id | int(11)     | NO   | PRI | NULL    | auto_increment |
+| student_id    | int(11)     | NO   | MUL | NULL    |                |
+| course_id     | varchar(10) | NO   | MUL | NULL    |                |
+| enroll_date   | date        | NO   |     | NULL    |                |
+| grade         | char(2)     | YES  |     | NULL    |                |
++---------------+-------------+------+-----+---------+----------------+
+
+===== Step 4 - Listing the foreign-key relationships =====
+mysql> SELECT k.TABLE_NAME AS child_table, k.COLUMN_NAME AS fk_column,
+    ->        k.REFERENCED_TABLE_NAME AS parent_table, k.REFERENCED_COLUMN_NAME AS pk_column,
+    ->        r.UPDATE_RULE, r.DELETE_RULE
+    -> FROM information_schema.KEY_COLUMN_USAGE k
+    -> JOIN information_schema.REFERENTIAL_CONSTRAINTS r
+    ->   ON r.CONSTRAINT_NAME = k.CONSTRAINT_NAME AND r.CONSTRAINT_SCHEMA = k.CONSTRAINT_SCHEMA
+    -> WHERE k.TABLE_SCHEMA = 'college_db' AND k.REFERENCED_TABLE_NAME IS NOT NULL
+    -> ORDER BY k.TABLE_NAME, k.COLUMN_NAME;
++-------------+------------+--------------+------------+-------------+-------------+
+| child_table | fk_column  | parent_table | pk_column  | UPDATE_RULE | DELETE_RULE |
++-------------+------------+--------------+------------+-------------+-------------+
+| course      | dept_id    | department   | dept_id    | CASCADE     | RESTRICT    |
+| course      | faculty_id | faculty      | faculty_id | CASCADE     | RESTRICT    |
+| enrollment  | course_id  | course       | course_id  | CASCADE     | CASCADE     |
+| enrollment  | student_id | student      | student_id | CASCADE     | CASCADE     |
+| faculty     | dept_id    | department   | dept_id    | CASCADE     | RESTRICT    |
+| student     | dept_id    | department   | dept_id    | CASCADE     | RESTRICT    |
++-------------+------------+--------------+------------+-------------+-------------+
+
+===== Step 5 - Proving that the constraints are enforced =====
+mysql> INSERT INTO student VALUES (1099,'Test User','2005-01-01','M','test@college.edu','9000000000',2024,99);
+ERROR 1452 (23000): Cannot add or update a child row: a foreign key constraint fails (`college_db`.`student`, CONSTRAINT `fk_student_dept` FOREIGN KEY (`dept_id`) REFERENCES `department` (`dept_id`) ON UPDATE CASCADE)
+mysql> INSERT INTO student VALUES (1001,'Duplicate','2005-01-01','M','dup@college.edu','9000000001',2024,1);
+ERROR 1062 (23000): Duplicate entry '1001' for key 'PRIMARY'
+mysql> INSERT INTO enrollment (student_id, course_id, enroll_date) VALUES (1001,'CS201','2025-07-20');
+ERROR 1062 (23000): Duplicate entry '1001-CS201' for key 'uq_student_course'
+mysql> DELETE FROM department WHERE dept_id = 1;
+ERROR 1451 (23000): Cannot delete or update a parent row: a foreign key constraint fails (`college_db`.`course`, CONSTRAINT `fk_course_dept` FOREIGN KEY (`dept_id`) REFERENCES `department` (`dept_id`) ON UPDATE CASCADE)
+mysql> INSERT INTO course VALUES ('XX999','Invalid Course',9,1,501);
+ERROR 4025 (23000): CONSTRAINT `course.credits` failed for `college_db`.`course`
+
+===== Step 6 - Three-schema architecture demonstrated on this database =====
+mysql> CREATE OR REPLACE VIEW v_student_public AS
+    -> SELECT s.student_id, s.student_name, d.dept_name, s.admission_year
+    -> FROM student s JOIN department d ON d.dept_id = s.dept_id;
+mysql> SELECT * FROM v_student_public;
++------------+--------------+--------------------------------+----------------+
+| student_id | student_name | dept_name                      | admission_year |
++------------+--------------+--------------------------------+----------------+
+|       1001 | Aarav Sharma | Computer Science & Engineering |           2024 |
+|       1002 | Diya Patel   | Computer Science & Engineering |           2024 |
+|       1003 | Rohan Verma  | Information Technology         |           2024 |
+|       1004 | Sneha Joshi  | Information Technology         |           2024 |
+|       1005 | Kabir Singh  | Electronics & Communication    |           2024 |
+|       1006 | Ananya Gupta | Computer Science & Engineering |           2024 |
+|       1007 | Vivaan Mehta | Electronics & Communication    |           2024 |
+|       1008 | Isha Reddy   | Information Technology         |           2024 |
++------------+--------------+--------------------------------+----------------+
+mysql> SHOW TABLES;
++----------------------+
+| Tables_in_college_db |
++----------------------+
+| course               |
+| department           |
+| enrollment           |
+| faculty              |
+| student              |
+| v_student_public     |
++----------------------+
+mysql> SELECT TABLE_NAME, ENGINE, ROW_FORMAT, TABLE_COLLATION FROM information_schema.TABLES
+    -> WHERE TABLE_SCHEMA='college_db' AND TABLE_TYPE='BASE TABLE';
++------------+--------+------------+--------------------+
+| TABLE_NAME | ENGINE | ROW_FORMAT | TABLE_COLLATION    |
++------------+--------+------------+--------------------+
+| enrollment | InnoDB | Dynamic    | utf8mb4_general_ci |
+| faculty    | InnoDB | Dynamic    | utf8mb4_general_ci |
+| department | InnoDB | Dynamic    | utf8mb4_general_ci |
+| student    | InnoDB | Dynamic    | utf8mb4_general_ci |
+| course     | InnoDB | Dynamic    | utf8mb4_general_ci |
++------------+--------+------------+--------------------+
+mysql> SELECT INDEX_NAME, COLUMN_NAME, SEQ_IN_INDEX AS seq, IF(NON_UNIQUE=0,'UNIQUE','NON-UNIQUE') AS kind
+    -> FROM information_schema.STATISTICS
+    -> WHERE TABLE_SCHEMA='college_db' AND TABLE_NAME='enrollment' ORDER BY INDEX_NAME, SEQ_IN_INDEX;
++-------------------+---------------+-----+------------+
+| INDEX_NAME        | COLUMN_NAME   | seq | kind       |
++-------------------+---------------+-----+------------+
+| fk_enr_course     | course_id     |   1 | NON-UNIQUE |
+| PRIMARY           | enrollment_id |   1 | UNIQUE     |
+| uq_student_course | student_id    |   1 | UNIQUE     |
+| uq_student_course | course_id     |   2 | UNIQUE     |
++-------------------+---------------+-----+------------+
+
+===== Step 7 - A query that uses every relationship =====
+mysql> SELECT s.student_name, c.course_name, f.faculty_name, d.dept_name
+    -> FROM enrollment e
+    -> JOIN student    s ON s.student_id = e.student_id
+    -> JOIN course     c ON c.course_id  = e.course_id
+    -> JOIN faculty    f ON f.faculty_id = c.faculty_id
+    -> JOIN department d ON d.dept_id    = c.dept_id
+    -> ORDER BY s.student_name, c.course_name
+    -> LIMIT 10;
++--------------+-----------------------------+--------------------+--------------------------------+
+| student_name | course_name                 | faculty_name       | dept_name                      |
++--------------+-----------------------------+--------------------+--------------------------------+
+| Aarav Sharma | Data Structures             | Prof. Sanjay Rao   | Computer Science & Engineering |
+| Aarav Sharma | Database Management Systems | Dr. Meena Kapoor   | Computer Science & Engineering |
+| Ananya Gupta | Data Structures             | Prof. Sanjay Rao   | Computer Science & Engineering |
+| Ananya Gupta | Database Management Systems | Dr. Meena Kapoor   | Computer Science & Engineering |
+| Diya Patel   | Database Management Systems | Dr. Meena Kapoor   | Computer Science & Engineering |
+| Diya Patel   | Discrete Mathematics        | Prof. Sanjay Rao   | Computer Science & Engineering |
+| Isha Reddy   | Computer Networks           | Prof. Rajesh Menon | Information Technology         |
+| Isha Reddy   | Web Technologies            | Dr. Neha Bansal    | Information Technology         |
+| Kabir Singh  | Digital Electronics         | Dr. Alok Tiwari    | Electronics & Communication    |
+| Rohan Verma  | Computer Networks           | Prof. Rajesh Menon | Information Technology         |
++--------------+-----------------------------+--------------------+--------------------------------+

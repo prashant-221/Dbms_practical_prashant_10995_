@@ -1,0 +1,378 @@
+===== Step 1 - Create the database and tables (DDL) =====
++---------------------+
+| Tables_in_result_db |
++---------------------+
+| result              |
+| student             |
+| subject             |
++---------------------+
++------------+------------+------+-----+---------+----------------+
+| Field      | Type       | Null | Key | Default | Extra          |
++------------+------------+------+-----+---------+----------------+
+| Result_ID  | int(11)    | NO   | PRI | NULL    | auto_increment |
+| Student_ID | int(11)    | NO   | MUL | NULL    |                |
+| Subject_ID | int(11)    | NO   | MUL | NULL    |                |
+| Marks      | int(11)    | NO   |     | NULL    |                |
+| Grade      | varchar(2) | YES  |     | NULL    |                |
++------------+------------+------+-----+---------+----------------+
+
+===== Step 2 - Insert records (DML) =====
++----------+----------+---------+
+| students | subjects | results |
++----------+----------+---------+
+|       12 |        5 |      36 |
++----------+----------+---------+
+
+===== Step 3 - Constraints being enforced =====
+mysql> INSERT INTO student VALUES (1,'Duplicate Id','CSE',3);
+ERROR 1062 (23000): Duplicate entry '1' for key 'PRIMARY'
+mysql> INSERT INTO result (Student_ID,Subject_ID,Marks) VALUES (99,101,70);
+ERROR 1452 (23000): Cannot add or update a child row: a foreign key constraint fails (`result_db`.`result`, CONSTRAINT `fk_result_student` FOREIGN KEY (`Student_ID`) REFERENCES `student` (`Student_ID`) ON DELETE CASCADE)
+mysql> INSERT INTO subject VALUES (106,'Data Structures',4);
+ERROR 1062 (23000): Duplicate entry 'Data Structures' for key 'Subject_Name'
+mysql> INSERT INTO student VALUES (13,NULL,'CSE',3);
+ERROR 1048 (23000): Column 'Student_Name' cannot be null
+mysql> INSERT INTO result (Student_ID,Subject_ID,Marks) VALUES (1,104,150);
+ERROR 4025 (23000): CONSTRAINT `result.Marks` failed for `result_db`.`result`
+
+===== Step 4 - Retrieving records with SELECT =====
+mysql> SELECT * FROM student;
++------------+--------------+------------+----------+
+| Student_ID | Student_Name | Department | Semester |
++------------+--------------+------------+----------+
+|          1 | Aarav Sharma | CSE        |        3 |
+|          2 | Diya Patel   | CSE        |        3 |
+|          3 | Rohan Verma  | IT         |        3 |
+|          4 | Sneha Joshi  | IT         |        3 |
+|          5 | Kabir Singh  | ECE        |        3 |
+|          6 | Ananya Gupta | CSE        |        3 |
+|          7 | Vivaan Mehta | ECE        |        3 |
+|          8 | Isha Reddy   | IT         |        3 |
+|          9 | Arjun Nair   | CSE        |        5 |
+|         10 | Meera Iyer   | ECE        |        5 |
+|         11 | Rahul Khanna | IT         |        5 |
+|         12 | Priya Das    | CSE        |        5 |
++------------+--------------+------------+----------+
+mysql> SELECT Student_Name, Department FROM student WHERE Department = 'CSE';
++--------------+------------+
+| Student_Name | Department |
++--------------+------------+
+| Aarav Sharma | CSE        |
+| Diya Patel   | CSE        |
+| Ananya Gupta | CSE        |
+| Arjun Nair   | CSE        |
+| Priya Das    | CSE        |
++--------------+------------+
+mysql> SELECT * FROM student WHERE Student_Name LIKE 'A%';
++------------+--------------+------------+----------+
+| Student_ID | Student_Name | Department | Semester |
++------------+--------------+------------+----------+
+|          1 | Aarav Sharma | CSE        |        3 |
+|          6 | Ananya Gupta | CSE        |        3 |
+|          9 | Arjun Nair   | CSE        |        5 |
++------------+--------------+------------+----------+
+mysql> SELECT * FROM student WHERE Department IN ('IT','ECE') AND Semester = 3;
++------------+--------------+------------+----------+
+| Student_ID | Student_Name | Department | Semester |
++------------+--------------+------------+----------+
+|          3 | Rohan Verma  | IT         |        3 |
+|          4 | Sneha Joshi  | IT         |        3 |
+|          5 | Kabir Singh  | ECE        |        3 |
+|          7 | Vivaan Mehta | ECE        |        3 |
+|          8 | Isha Reddy   | IT         |        3 |
++------------+--------------+------------+----------+
+mysql> SELECT DISTINCT Department FROM student;
++------------+
+| Department |
++------------+
+| CSE        |
+| IT         |
+| ECE        |
++------------+
+mysql> SELECT * FROM result WHERE Marks BETWEEN 80 AND 100 LIMIT 5;
++-----------+------------+------------+-------+-------+
+| Result_ID | Student_ID | Subject_ID | Marks | Grade |
++-----------+------------+------------+-------+-------+
+|         2 |          1 |        102 |    93 | O     |
+|         4 |          2 |        101 |    92 | O     |
+|         5 |          2 |        102 |    97 | O     |
+|         6 |          2 |        103 |    87 | A+    |
+|        10 |          4 |        101 |    92 | O     |
++-----------+------------+------------+-------+-------+
+
+===== Step 5 - UPDATE and DELETE =====
+mysql> SELECT * FROM result WHERE Result_ID = 5;
++-----------+------------+------------+-------+-------+
+| Result_ID | Student_ID | Subject_ID | Marks | Grade |
++-----------+------------+------------+-------+-------+
+|         5 |          2 |        102 |    97 | O     |
++-----------+------------+------------+-------+-------+
+mysql> UPDATE result SET Marks = 85 WHERE Result_ID = 5;
+mysql> UPDATE result SET Grade = 'A+' WHERE Result_ID = 5;
+mysql> SELECT * FROM result WHERE Result_ID = 5;
++-----------+------------+------------+-------+-------+
+| Result_ID | Student_ID | Subject_ID | Marks | Grade |
++-----------+------------+------------+-------+-------+
+|         5 |          2 |        102 |    85 | A+    |
++-----------+------------+------------+-------+-------+
+mysql> INSERT INTO student VALUES (13,'Temp Student','CSE',3);
+mysql> INSERT INTO result (Student_ID,Subject_ID,Marks,Grade) VALUES (13,101,55,'B');
+mysql> SELECT COUNT(*) AS students_before FROM student;
++-----------------+
+| students_before |
++-----------------+
+|              13 |
++-----------------+
+mysql> DELETE FROM student WHERE Student_ID = 13;
+mysql> SELECT COUNT(*) AS students_after FROM student;
++----------------+
+| students_after |
++----------------+
+|             12 |
++----------------+
+mysql> SELECT COUNT(*) AS orphan_results FROM result WHERE Student_ID = 13;
++----------------+
+| orphan_results |
++----------------+
+|              0 |
++----------------+
+
+===== Step 6 - Aggregate functions =====
+mysql> SELECT COUNT(*)  AS total_results,
+    ->        SUM(Marks) AS total_marks,
+    ->        ROUND(AVG(Marks),2) AS average_marks,
+    ->        MAX(Marks) AS highest,
+    ->        MIN(Marks) AS lowest
+    -> FROM result;
++---------------+-------------+---------------+---------+--------+
+| total_results | total_marks | average_marks | highest | lowest |
++---------------+-------------+---------------+---------+--------+
+|            36 |        2556 |         71.00 |      94 |     35 |
++---------------+-------------+---------------+---------+--------+
+mysql> SELECT COUNT(DISTINCT Student_ID) AS students_with_results FROM result;
++-----------------------+
+| students_with_results |
++-----------------------+
+|                    12 |
++-----------------------+
+mysql> SELECT SUM(Marks) AS aarav_total, AVG(Marks) AS aarav_avg FROM result WHERE Student_ID = 1;
++-------------+-----------+
+| aarav_total | aarav_avg |
++-------------+-----------+
+|         232 |   77.3333 |
++-------------+-----------+
+
+===== Step 7 - GROUP BY, HAVING and ORDER BY =====
+mysql> SELECT Subject_ID, COUNT(*) AS appeared, ROUND(AVG(Marks),2) AS avg_marks
+    -> FROM result GROUP BY Subject_ID ORDER BY avg_marks DESC;
++------------+----------+-----------+
+| Subject_ID | appeared | avg_marks |
++------------+----------+-----------+
+|        102 |       12 |     75.08 |
+|        101 |       12 |     69.25 |
+|        103 |       12 |     68.67 |
++------------+----------+-----------+
+mysql> SELECT Student_ID, SUM(Marks) AS total, ROUND(AVG(Marks),2) AS average
+    -> FROM result GROUP BY Student_ID HAVING AVG(Marks) > 75
+    -> ORDER BY average DESC;
++------------+-------+---------+
+| Student_ID | total | average |
++------------+-------+---------+
+|          2 |   264 |   88.00 |
+|         10 |   254 |   84.67 |
+|          1 |   232 |   77.33 |
+|         12 |   230 |   76.67 |
++------------+-------+---------+
+mysql> SELECT Department, COUNT(*) AS students FROM student
+    -> GROUP BY Department ORDER BY students DESC, Department;
++------------+----------+
+| Department | students |
++------------+----------+
+| CSE        |        5 |
+| IT         |        4 |
+| ECE        |        3 |
++------------+----------+
+
+===== Step 8 - VIEW for student result details =====
++------------+--------------+------------+-----------------------------+-------+-------+--------+
+| Student_ID | Student_Name | Department | Subject_Name                | Marks | Grade | Status |
++------------+--------------+------------+-----------------------------+-------+-------+--------+
+|          1 | Aarav Sharma | CSE        | Data Structures             |    93 | O     | PASS   |
+|          1 | Aarav Sharma | CSE        | Database Management Systems |    66 | B+    | PASS   |
+|          1 | Aarav Sharma | CSE        | Operating Systems           |    73 | A     | PASS   |
+|          2 | Diya Patel   | CSE        | Data Structures             |    85 | A+    | PASS   |
+|          2 | Diya Patel   | CSE        | Database Management Systems |    92 | O     | PASS   |
+|          2 | Diya Patel   | CSE        | Operating Systems           |    87 | A+    | PASS   |
++------------+--------------+------------+-----------------------------+-------+-------+--------+
++------------+--------------+------------+-------------------+-------+-------+--------+
+| Student_ID | Student_Name | Department | Subject_Name      | Marks | Grade | Status |
++------------+--------------+------------+-------------------+-------+-------+--------+
+|          7 | Vivaan Mehta | ECE        | Operating Systems |    35 | F     | FAIL   |
++------------+--------------+------------+-------------------+-------+-------+--------+
+
+===== Step 9 - INDEX on Student_ID =====
+mysql> CREATE INDEX idx_result_student ON result (Student_ID);
+mysql> SELECT INDEX_NAME, COLUMN_NAME, SEQ_IN_INDEX AS seq, IF(NON_UNIQUE=0,'UNIQUE','NON-UNIQUE') AS kind
+    -> FROM information_schema.STATISTICS
+    -> WHERE TABLE_SCHEMA='result_db' AND TABLE_NAME='result' ORDER BY INDEX_NAME, SEQ_IN_INDEX;
++--------------------+-------------+-----+------------+
+| INDEX_NAME         | COLUMN_NAME | seq | kind       |
++--------------------+-------------+-----+------------+
+| fk_result_subject  | Subject_ID  |   1 | NON-UNIQUE |
+| idx_result_student | Student_ID  |   1 | NON-UNIQUE |
+| PRIMARY            | Result_ID   |   1 | UNIQUE     |
+| uq_student_subject | Student_ID  |   1 | UNIQUE     |
+| uq_student_subject | Subject_ID  |   2 | UNIQUE     |
++--------------------+-------------+-----+------------+
+mysql> EXPLAIN SELECT * FROM result WHERE Student_ID = 3;
+*************************** 1. row ***************************
+           id: 1
+  select_type: SIMPLE
+        table: result
+         type: ref
+possible_keys: uq_student_subject,idx_result_student
+          key: idx_result_student
+      key_len: 4
+          ref: const
+         rows: 3
+        Extra: 
+
+===== Step 10 - JOIN and nested (sub) queries =====
+mysql> SELECT s.Student_Name, sb.Subject_Name, r.Marks, r.Grade
+    -> FROM result r JOIN student s ON s.Student_ID = r.Student_ID
+    ->               JOIN subject sb ON sb.Subject_ID = r.Subject_ID
+    -> WHERE s.Student_ID = 1;
++--------------+-----------------------------+-------+-------+
+| Student_Name | Subject_Name                | Marks | Grade |
++--------------+-----------------------------+-------+-------+
+| Aarav Sharma | Data Structures             |    93 | O     |
+| Aarav Sharma | Database Management Systems |    66 | B+    |
+| Aarav Sharma | Operating Systems           |    73 | A     |
++--------------+-----------------------------+-------+-------+
+mysql> SELECT sb.Subject_Name, COUNT(r.Result_ID) AS results
+    -> FROM subject sb LEFT JOIN result r ON r.Subject_ID = sb.Subject_ID
+    -> GROUP BY sb.Subject_ID, sb.Subject_Name;
++-----------------------------+---------+
+| Subject_Name                | results |
++-----------------------------+---------+
+| Database Management Systems |      12 |
+| Data Structures             |      12 |
+| Operating Systems           |      12 |
+| Computer Networks           |       0 |
+| Discrete Mathematics        |       0 |
++-----------------------------+---------+
+mysql> SELECT Student_ID, Subject_ID, Marks FROM result
+    -> WHERE Marks > (SELECT AVG(Marks) FROM result) ORDER BY Marks DESC LIMIT 5;
++------------+------------+-------+
+| Student_ID | Subject_ID | Marks |
++------------+------------+-------+
+|         10 |        101 |    94 |
+|          1 |        102 |    93 |
+|          2 |        101 |    92 |
+|          4 |        101 |    92 |
+|          5 |        102 |    89 |
++------------+------------+-------+
+mysql> SELECT Student_Name FROM student
+    -> WHERE Student_ID IN (SELECT Student_ID FROM result WHERE Grade = 'F');
++--------------+
+| Student_Name |
++--------------+
+| Vivaan Mehta |
++--------------+
+mysql> SELECT r.Subject_ID, s.Student_Name, r.Marks
+    -> FROM result r JOIN student s ON s.Student_ID = r.Student_ID
+    -> WHERE r.Marks = (SELECT MAX(Marks) FROM result WHERE Subject_ID = r.Subject_ID)
+    -> ORDER BY r.Subject_ID;
++------------+--------------+-------+
+| Subject_ID | Student_Name | Marks |
++------------+--------------+-------+
+|        101 | Meera Iyer   |    94 |
+|        102 | Aarav Sharma |    93 |
+|        103 | Arjun Nair   |    89 |
++------------+--------------+-------+
+
+===== Step 11a - DCL: CREATE USER, GRANT and REVOKE =====
+mysql> DROP USER IF EXISTS 'result_viewer'@'localhost';
+mysql> DROP USER IF EXISTS 'result_editor'@'localhost';
+mysql> CREATE USER 'result_viewer'@'localhost' IDENTIFIED BY 'View@123';
+mysql> CREATE USER 'result_editor'@'localhost' IDENTIFIED BY 'Edit@123';
+mysql> GRANT SELECT ON result_db.* TO 'result_viewer'@'localhost';
+mysql> GRANT SELECT, INSERT, UPDATE ON result_db.result TO 'result_editor'@'localhost';
+mysql> SHOW GRANTS FOR 'result_editor'@'localhost';
++----------------------------------------------------------------------------------------------------------------------+
+| Grants for result_editor@localhost                                                                                   |
++----------------------------------------------------------------------------------------------------------------------+
+| GRANT USAGE ON *.* TO `result_editor`@`localhost` IDENTIFIED BY PASSWORD '*15CD789F5AC2D08830B9A313D4823AACDE378BF1' |
+| GRANT SELECT, INSERT, UPDATE ON `result_db`.`result` TO `result_editor`@`localhost`                                  |
++----------------------------------------------------------------------------------------------------------------------+
+mysql> REVOKE INSERT ON result_db.result FROM 'result_editor'@'localhost';
+mysql> SHOW GRANTS FOR 'result_editor'@'localhost';
++----------------------------------------------------------------------------------------------------------------------+
+| Grants for result_editor@localhost                                                                                   |
++----------------------------------------------------------------------------------------------------------------------+
+| GRANT USAGE ON *.* TO `result_editor`@`localhost` IDENTIFIED BY PASSWORD '*15CD789F5AC2D08830B9A313D4823AACDE378BF1' |
+| GRANT SELECT, UPDATE ON `result_db`.`result` TO `result_editor`@`localhost`                                          |
++----------------------------------------------------------------------------------------------------------------------+
+
+===== Step 11b - Privileges in effect (login as the read-only user) =====
+$ mysql -u result_viewer -p result_db
+mysql> SELECT COUNT(*) FROM student;
++----------+
+| students |
++----------+
+|       12 |
++----------+
+mysql> DELETE FROM student WHERE Student_ID = 1;
+ERROR 1142 (42000): DELETE command denied to user 'result_viewer'@'localhost' for table `result_db`.`student`
+
+===== Step 11c - TCL: START TRANSACTION, SAVEPOINT, ROLLBACK and COMMIT =====
+mysql> SELECT Result_ID, Marks FROM result WHERE Result_ID IN (1,2,3);
++-----------+-------+
+| Result_ID | Marks |
++-----------+-------+
+|         1 |    66 |
+|         2 |    93 |
+|         3 |    73 |
++-----------+-------+
+mysql> START TRANSACTION;
+mysql> UPDATE result SET Marks = Marks + 5 WHERE Result_ID = 1;
+mysql> SAVEPOINT after_first_update;
+mysql> UPDATE result SET Marks = Marks + 5 WHERE Result_ID = 2;
+mysql> SELECT Result_ID, Marks FROM result WHERE Result_ID IN (1,2,3);
++-----------+-------+
+| Result_ID | Marks |
++-----------+-------+
+|         1 |    71 |
+|         2 |    98 |
+|         3 |    73 |
++-----------+-------+
+mysql> ROLLBACK TO SAVEPOINT after_first_update;
+mysql> SELECT Result_ID, Marks FROM result WHERE Result_ID IN (1,2,3);
++-----------+-------+
+| Result_ID | Marks |
++-----------+-------+
+|         1 |    71 |
+|         2 |    93 |
+|         3 |    73 |
++-----------+-------+
+mysql> COMMIT;
+mysql> SELECT Result_ID, Marks FROM result WHERE Result_ID IN (1,2,3);
++-----------+-------+
+| Result_ID | Marks |
++-----------+-------+
+|         1 |    71 |
+|         2 |    93 |
+|         3 |    73 |
++-----------+-------+
+mysql> START TRANSACTION;
+mysql> DELETE FROM result WHERE Result_ID = 3;
+mysql> ROLLBACK;
+mysql> SELECT Result_ID, Marks FROM result WHERE Result_ID IN (1,2,3);
++-----------+-------+
+| Result_ID | Marks |
++-----------+-------+
+|         1 |    71 |
+|         2 |    93 |
+|         3 |    73 |
++-----------+-------+
+mysql> UPDATE result SET Marks = 66 WHERE Result_ID = 1;

@@ -1,0 +1,186 @@
+===== Part A, Step 1 - Create the database and tables =====
++-----------------------+
+| Tables_in_hospital_db |
++-----------------------+
+| appointment           |
+| appointment_audit     |
+| doctor                |
+| patient               |
++-----------------------+
+
+===== Part A, Step 2 - Stored procedure to insert patient details =====
++----------------+
+| new_patient_id |
++----------------+
+|              1 |
++----------------+
++----------------+
+| new_patient_id |
++----------------+
+|              2 |
++----------------+
++------------+---------------+-----+--------+
+| Patient_ID | Patient_Name  | Age | Gender |
++------------+---------------+-----+--------+
+|          1 | Ramesh Gupta  |  54 | Male   |
+|          2 | Kavita Mishra |   8 | Female |
+|          3 | Suresh Patil  |  37 | Male   |
+|          4 | Neelam Joshi  |  29 | Female |
+|          5 | Imran Khan    |  61 | Male   |
++------------+---------------+-----+--------+
+
+===== Part A, Step 3 - Trigger to maintain an appointment audit log =====
++-----------------------+--------+-------------+--------+
+| TRIGGER_NAME          | event  | on_table    | timing |
++-----------------------+--------+-------------+--------+
+| trg_appointment_audit | INSERT | appointment | AFTER  |
++-----------------------+--------+-------------+--------+
+
+===== Part A, Step 4 - Stored procedure to display appointment details, and trigger in action =====
++----------------+---------------+-------------------+----------------+-------------------+
+| Appointment_ID | Patient_Name  | Doctor_Name       | Specialization | Appointment_Time  |
++----------------+---------------+-------------------+----------------+-------------------+
+|              1 | Ramesh Gupta  | Dr. Anil Kulkarni | Cardiology     | 02-Feb-2026 10:00 |
+|              2 | Kavita Mishra | Dr. Sunita Rao    | Pediatrics     | 02-Feb-2026 11:30 |
+|              3 | Suresh Patil  | Dr. Vikram Shah   | Orthopedics    | 03-Feb-2026 09:45 |
+|              4 | Neelam Joshi  | Dr. Pooja Nair    | Dermatology    | 03-Feb-2026 14:00 |
+|              5 | Imran Khan    | Dr. Anil Kulkarni | Cardiology     | 04-Feb-2026 16:15 |
++----------------+---------------+-------------------+----------------+-------------------+
++----------------+--------------+-------------------+----------------+-------------------+
+| Appointment_ID | Patient_Name | Doctor_Name       | Specialization | Appointment_Time  |
++----------------+--------------+-------------------+----------------+-------------------+
+|              1 | Ramesh Gupta | Dr. Anil Kulkarni | Cardiology     | 02-Feb-2026 10:00 |
+|              5 | Imran Khan   | Dr. Anil Kulkarni | Cardiology     | 04-Feb-2026 16:15 |
++----------------+--------------+-------------------+----------------+-------------------+
++----------+----------------+------------+-----------+---------------------+--------+---------------------+----------------+
+| Audit_ID | Appointment_ID | Patient_ID | Doctor_ID | Appointment_Date    | Action | Logged_At           | Logged_By      |
++----------+----------------+------------+-----------+---------------------+--------+---------------------+----------------+
+|        1 |              1 |          1 |         1 | 2026-02-02 10:00:00 | INSERT | 2026-12-21 06:17:11 | root@localhost |
+|        2 |              2 |          2 |         2 | 2026-02-02 11:30:00 | INSERT | 2026-12-21 06:17:11 | root@localhost |
+|        3 |              3 |          3 |         3 | 2026-02-03 09:45:00 | INSERT | 2026-12-21 06:17:11 | root@localhost |
+|        4 |              4 |          4 |         4 | 2026-02-03 14:00:00 | INSERT | 2026-12-21 06:17:11 | root@localhost |
+|        5 |              5 |          5 |         1 | 2026-02-04 16:15:00 | INSERT | 2026-12-21 06:17:11 | root@localhost |
++----------+----------------+------------+-----------+---------------------+--------+---------------------+----------------+
+
+===== Part A, Step 5 - Users, GRANT and REVOKE =====
+mysql> DROP USER IF EXISTS 'hosp_admin'@'localhost';
+mysql> DROP USER IF EXISTS 'hosp_reception'@'localhost';
+mysql> DROP USER IF EXISTS 'hosp_doctor'@'localhost';
+mysql> CREATE USER 'hosp_admin'@'localhost'     IDENTIFIED BY 'Admin@123';
+mysql> CREATE USER 'hosp_reception'@'localhost' IDENTIFIED BY 'Recep@123';
+mysql> CREATE USER 'hosp_doctor'@'localhost'    IDENTIFIED BY 'Doctor@123';
+mysql> GRANT ALL PRIVILEGES ON hospital_db.* TO 'hosp_admin'@'localhost';
+mysql> GRANT SELECT ON hospital_db.patient TO 'hosp_reception'@'localhost';
+mysql> GRANT SELECT ON hospital_db.doctor  TO 'hosp_reception'@'localhost';
+mysql> GRANT SELECT, INSERT, UPDATE ON hospital_db.appointment TO 'hosp_reception'@'localhost';
+mysql> GRANT EXECUTE ON PROCEDURE hospital_db.sp_add_patient       TO 'hosp_reception'@'localhost';
+mysql> GRANT EXECUTE ON PROCEDURE hospital_db.sp_show_appointments TO 'hosp_reception'@'localhost';
+mysql> GRANT SELECT ON hospital_db.patient     TO 'hosp_doctor'@'localhost';
+mysql> GRANT SELECT ON hospital_db.appointment TO 'hosp_doctor'@'localhost';
+mysql> SHOW GRANTS FOR 'hosp_reception'@'localhost';
++-----------------------------------------------------------------------------------------------------------------------+
+| Grants for hosp_reception@localhost                                                                                   |
++-----------------------------------------------------------------------------------------------------------------------+
+| GRANT USAGE ON *.* TO `hosp_reception`@`localhost` IDENTIFIED BY PASSWORD '*7230AB2C69634FF813E0C9C9CAA923D6D1713F77' |
+| GRANT SELECT ON `hospital_db`.`doctor` TO `hosp_reception`@`localhost`                                                |
+| GRANT SELECT, INSERT, UPDATE ON `hospital_db`.`appointment` TO `hosp_reception`@`localhost`                           |
+| GRANT SELECT ON `hospital_db`.`patient` TO `hosp_reception`@`localhost`                                               |
+| GRANT EXECUTE ON PROCEDURE `hospital_db`.`sp_show_appointments` TO `hosp_reception`@`localhost`                       |
+| GRANT EXECUTE ON PROCEDURE `hospital_db`.`sp_add_patient` TO `hosp_reception`@`localhost`                             |
++-----------------------------------------------------------------------------------------------------------------------+
+mysql> REVOKE UPDATE ON hospital_db.appointment FROM 'hosp_reception'@'localhost';
+mysql> SHOW GRANTS FOR 'hosp_reception'@'localhost';
++-----------------------------------------------------------------------------------------------------------------------+
+| Grants for hosp_reception@localhost                                                                                   |
++-----------------------------------------------------------------------------------------------------------------------+
+| GRANT USAGE ON *.* TO `hosp_reception`@`localhost` IDENTIFIED BY PASSWORD '*7230AB2C69634FF813E0C9C9CAA923D6D1713F77' |
+| GRANT SELECT ON `hospital_db`.`doctor` TO `hosp_reception`@`localhost`                                                |
+| GRANT SELECT, INSERT ON `hospital_db`.`appointment` TO `hosp_reception`@`localhost`                                   |
+| GRANT SELECT ON `hospital_db`.`patient` TO `hosp_reception`@`localhost`                                               |
+| GRANT EXECUTE ON PROCEDURE `hospital_db`.`sp_show_appointments` TO `hosp_reception`@`localhost`                       |
+| GRANT EXECUTE ON PROCEDURE `hospital_db`.`sp_add_patient` TO `hosp_reception`@`localhost`                             |
++-----------------------------------------------------------------------------------------------------------------------+
+mysql> SHOW GRANTS FOR 'hosp_doctor'@'localhost';
++--------------------------------------------------------------------------------------------------------------------+
+| Grants for hosp_doctor@localhost                                                                                   |
++--------------------------------------------------------------------------------------------------------------------+
+| GRANT USAGE ON *.* TO `hosp_doctor`@`localhost` IDENTIFIED BY PASSWORD '*9E52E1774D15E9178F43C7CD69275CA9C4CC2E46' |
+| GRANT SELECT ON `hospital_db`.`appointment` TO `hosp_doctor`@`localhost`                                           |
+| GRANT SELECT ON `hospital_db`.`patient` TO `hosp_doctor`@`localhost`                                               |
++--------------------------------------------------------------------------------------------------------------------+
+
+===== Part A, Step 6 - Testing the privileges =====
+$ mysql -u hosp_doctor -p hospital_db
+mysql> SELECT COUNT(*) FROM appointment;
++--------------+
+| appointments |
++--------------+
+|            5 |
++--------------+
+mysql> DELETE FROM appointment WHERE Appointment_ID = 1;
+ERROR 1142 (42000): DELETE command denied to user 'hosp_doctor'@'localhost' for table `hospital_db`.`appointment`
+
+$ mysql -u hosp_reception -p hospital_db
+mysql> INSERT INTO appointment (Patient_ID, Doctor_ID, Appointment_Date) VALUES (2, 4, '2026-02-05 12:00:00');
+mysql> SELECT Appointment_ID, Action, Logged_By FROM appointment_audit ORDER BY Audit_ID DESC LIMIT 2;   (as root)
++----------------+--------+--------------------------+
+| Appointment_ID | Action | Logged_By                |
++----------------+--------+--------------------------+
+|              6 | INSERT | hosp_reception@localhost |
+|              5 | INSERT | root@localhost           |
++----------------+--------+--------------------------+
+mysql> DELETE FROM appointment WHERE Appointment_ID = 6;   (as hosp_reception)
+ERROR 1142 (42000): DELETE command denied to user 'hosp_reception'@'localhost' for table `hospital_db`.`appointment`
+
+===== Part A, Step 7 - Database backup and recovery =====
+$ mysqldump -u root --routines --triggers hospital_db > backup/hospital_db_backup.sql
+[backup completed]
+-rw-r--r-- 1 root root 9.6K Dec 21 06:17 backup/hospital_db_backup.sql
+
+$ head -n 22 backup/hospital_db_backup.sql
+/*M!999999\- enable the sandbox mode */ 
+-- prashantDB dump 10.19  Distrib 10.11.14-prashantDB, for debian-linux-gnu (x86_64)
+--
+-- Host: localhost    Database: hospital_db
+-- ------------------------------------------------------
+-- Server version	10.11.14-prashantDB-0ubuntu0.24.04.1
+
+/*!40101 SET @OLD_CHARACTER_SET_CLIENT=@@CHARACTER_SET_CLIENT */;
+/*!40101 SET @OLD_CHARACTER_SET_RESULTS=@@CHARACTER_SET_RESULTS */;
+/*!40101 SET @OLD_COLLATION_CONNECTION=@@COLLATION_CONNECTION */;
+/*!40101 SET NAMES utf8mb4 */;
+/*!40103 SET @OLD_TIME_ZONE=@@TIME_ZONE */;
+/*!40103 SET TIME_ZONE='+00:00' */;
+/*!40014 SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0 */;
+/*!40014 SET @OLD_FOREIGN_KEY_CHECKS=@@FOREIGN_KEY_CHECKS, FOREIGN_KEY_CHECKS=0 */;
+/*!40101 SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO' */;
+/*!40111 SET @OLD_SQL_NOTES=@@SQL_NOTES, SQL_NOTES=0 */;
+
+--
+-- Table structure for table `appointment`
+--
+
+
+$ mysql -u root -e "DROP DATABASE hospital_db;"      # simulate data loss
+[hospital_db no longer exists]
+
+$ mysql -u root -e "CREATE DATABASE hospital_db;"
+$ mysql -u root hospital_db < backup/hospital_db_backup.sql   # recovery
+[restore completed]
+
++----------+---------+--------------+------------+
+| patients | doctors | appointments | audit_rows |
++----------+---------+--------------+------------+
+|        5 |       4 |            6 |          6 |
++----------+---------+--------------+------------+
++----------------------+--------------+
+| ROUTINE_NAME         | ROUTINE_TYPE |
++----------------------+--------------+
+| sp_add_patient       | PROCEDURE    |
+| sp_show_appointments | PROCEDURE    |
++----------------------+--------------+
++-----------------------+--------------------+--------------------+
+| TRIGGER_NAME          | EVENT_MANIPULATION | EVENT_OBJECT_TABLE |
++-----------------------+--------------------+--------------------+
+| trg_appointment_audit | INSERT             | appointment        |
++-----------------------+--------------------+--------------------+

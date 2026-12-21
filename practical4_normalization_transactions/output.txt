@@ -1,0 +1,194 @@
+===== Step 1 - The relation in First Normal Form (1NF) =====
++----------+-------------+---------------+------------------------+------------+----------------------+----------+---------+
+| Order_ID | Customer_ID | Customer_Name | Customer_Address       | Product_ID | Product_Name         | Quantity | Price   |
++----------+-------------+---------------+------------------------+------------+----------------------+----------+---------+
+|     1001 | C101        | Rahul Sharma  | 12 MG Road, Indore     | P1         | Wireless Mouse       |        1 |  599.00 |
+|     1001 | C101        | Rahul Sharma  | 12 MG Road, Indore     | P2         | USB-C Cable          |        2 |  299.00 |
+|     1002 | C102        | Priya Verma   | 45 Vijay Nagar, Indore | P3         | Mechanical Keyboard  |        1 | 2499.00 |
+|     1003 | C101        | Rahul Sharma  | 12 MG Road, Indore     | P1         | Wireless Mouse       |        1 |  599.00 |
+|     1003 | C101        | Rahul Sharma  | 12 MG Road, Indore     | P2         | USB-C Cable          |        1 |  299.00 |
+|     1003 | C101        | Rahul Sharma  | 12 MG Road, Indore     | P4         | Notebook (Pack of 5) |        3 |  250.00 |
+|     1004 | C103        | Amit Jain     | 7 Palasia, Indore      | P1         | Wireless Mouse       |        2 |  599.00 |
+|     1004 | C103        | Amit Jain     | 7 Palasia, Indore      | P5         | Laptop Stand         |        1 | 1299.00 |
++----------+-------------+---------------+------------------------+------------+----------------------+----------+---------+
+
+===== Step 2 - Second Normal Form (2NF): remove partial dependencies =====
+mysql> SELECT DISTINCT Order_ID, Customer_ID, Customer_Name, Customer_Address FROM orders_1nf;
++----------+-------------+---------------+------------------------+
+| Order_ID | Customer_ID | Customer_Name | Customer_Address       |
++----------+-------------+---------------+------------------------+
+|     1001 | C101        | Rahul Sharma  | 12 MG Road, Indore     |
+|     1002 | C102        | Priya Verma   | 45 Vijay Nagar, Indore |
+|     1003 | C101        | Rahul Sharma  | 12 MG Road, Indore     |
+|     1004 | C103        | Amit Jain     | 7 Palasia, Indore      |
++----------+-------------+---------------+------------------------+
+mysql> SELECT DISTINCT Product_ID, Product_Name, Price FROM orders_1nf;
++------------+----------------------+---------+
+| Product_ID | Product_Name         | Price   |
++------------+----------------------+---------+
+| P1         | Wireless Mouse       |  599.00 |
+| P2         | USB-C Cable          |  299.00 |
+| P3         | Mechanical Keyboard  | 2499.00 |
+| P4         | Notebook (Pack of 5) |  250.00 |
+| P5         | Laptop Stand         | 1299.00 |
++------------+----------------------+---------+
+mysql> SELECT Order_ID, Product_ID, Quantity FROM orders_1nf;
++----------+------------+----------+
+| Order_ID | Product_ID | Quantity |
++----------+------------+----------+
+|     1001 | P1         |        1 |
+|     1001 | P2         |        2 |
+|     1002 | P3         |        1 |
+|     1003 | P1         |        1 |
+|     1003 | P2         |        1 |
+|     1003 | P4         |        3 |
+|     1004 | P1         |        2 |
+|     1004 | P5         |        1 |
++----------+------------+----------+
+
+===== Step 3 - Third Normal Form (3NF): remove transitive dependencies + create final tables =====
++-------------+---------------+------------------------+
+| Customer_ID | Customer_Name | Customer_Address       |
++-------------+---------------+------------------------+
+| C101        | Rahul Sharma  | 12 MG Road, Indore     |
+| C102        | Priya Verma   | 45 Vijay Nagar, Indore |
+| C103        | Amit Jain     | 7 Palasia, Indore      |
++-------------+---------------+------------------------+
++------------+----------------------+---------+-----------+
+| Product_ID | Product_Name         | Price   | Stock_Qty |
++------------+----------------------+---------+-----------+
+| P1         | Wireless Mouse       |  599.00 |        50 |
+| P2         | USB-C Cable          |  299.00 |       100 |
+| P3         | Mechanical Keyboard  | 2499.00 |        20 |
+| P4         | Notebook (Pack of 5) |  250.00 |       200 |
+| P5         | Laptop Stand         | 1299.00 |        15 |
++------------+----------------------+---------+-----------+
++----------+-------------+------------+
+| Order_ID | Customer_ID | Order_Date |
++----------+-------------+------------+
+|     1001 | C101        | 2026-01-10 |
+|     1002 | C102        | 2026-01-10 |
+|     1003 | C101        | 2026-01-10 |
+|     1004 | C103        | 2026-01-10 |
++----------+-------------+------------+
++----------+------------+----------+
+| Order_ID | Product_ID | Quantity |
++----------+------------+----------+
+|     1001 | P1         |        1 |
+|     1001 | P2         |        2 |
+|     1002 | P3         |        1 |
+|     1003 | P1         |        1 |
+|     1003 | P2         |        1 |
+|     1003 | P4         |        3 |
+|     1004 | P1         |        2 |
+|     1004 | P5         |        1 |
++----------+------------+----------+
+
+===== Step 4 - Verifying a lossless decomposition =====
+mysql> SELECT COUNT(*) AS lost_rows FROM (
+    ->     SELECT * FROM orders_1nf
+    ->     EXCEPT
+    ->     SELECT o.Order_ID, c.Customer_ID, c.Customer_Name, c.Customer_Address,
+    ->            p.Product_ID, p.Product_Name, oi.Quantity, p.Price
+    ->     FROM order_items oi
+    ->     JOIN orders    o ON o.Order_ID    = oi.Order_ID
+    ->     JOIN customers c ON c.Customer_ID = o.Customer_ID
+    ->     JOIN products  p ON p.Product_ID  = oi.Product_ID
+    -> ) AS diff;
++-----------+
+| lost_rows |
++-----------+
+|         0 |
++-----------+
+mysql> SELECT TABLE_NAME, COLUMN_NAME, REFERENCED_TABLE_NAME, REFERENCED_COLUMN_NAME
+    -> FROM information_schema.KEY_COLUMN_USAGE
+    -> WHERE TABLE_SCHEMA='shop_db' AND REFERENCED_TABLE_NAME IS NOT NULL;
++-------------+-------------+-----------------------+------------------------+
+| TABLE_NAME  | COLUMN_NAME | REFERENCED_TABLE_NAME | REFERENCED_COLUMN_NAME |
++-------------+-------------+-----------------------+------------------------+
+| orders      | Customer_ID | customers             | Customer_ID            |
+| order_items | Order_ID    | orders                | Order_ID               |
+| order_items | Product_ID  | products              | Product_ID             |
++-------------+-------------+-----------------------+------------------------+
+
+===== Step 5 - Transaction 1: purchase a product and update stock (COMMIT) =====
+mysql> SELECT Product_ID, Product_Name, Stock_Qty FROM products WHERE Product_ID = 'P2';
++------------+--------------+-----------+
+| Product_ID | Product_Name | Stock_Qty |
++------------+--------------+-----------+
+| P2         | USB-C Cable  |       100 |
++------------+--------------+-----------+
+mysql> START TRANSACTION;
+mysql> SELECT Stock_Qty FROM products WHERE Product_ID = 'P2' FOR UPDATE;
++-----------+
+| Stock_Qty |
++-----------+
+|       100 |
++-----------+
+mysql> INSERT INTO orders (Order_ID, Customer_ID, Order_Date) VALUES (1005, 'C102', '2026-01-15');
+mysql> INSERT INTO order_items VALUES (1005, 'P2', 2);
+mysql> UPDATE products SET Stock_Qty = Stock_Qty - 2 WHERE Product_ID = 'P2';
+mysql> COMMIT;
+mysql> SELECT Product_ID, Product_Name, Stock_Qty FROM products WHERE Product_ID = 'P2';
++------------+--------------+-----------+
+| Product_ID | Product_Name | Stock_Qty |
++------------+--------------+-----------+
+| P2         | USB-C Cable  |        98 |
++------------+--------------+-----------+
+mysql> SELECT * FROM order_items WHERE Order_ID = 1005;
++----------+------------+----------+
+| Order_ID | Product_ID | Quantity |
++----------+------------+----------+
+|     1005 | P2         |        2 |
++----------+------------+----------+
+
+===== Step 6 - Transaction 2: insufficient stock (ROLLBACK) =====
+mysql> START TRANSACTION;
+mysql> INSERT INTO orders (Order_ID, Customer_ID, Order_Date) VALUES (1006, 'C103', '2026-01-16');
+mysql> INSERT INTO order_items VALUES (1006, 'P5', 25);
+mysql> UPDATE products SET Stock_Qty = Stock_Qty - 25 WHERE Product_ID = 'P5';
+ERROR 4025 (23000): CONSTRAINT `products.Stock_Qty` failed for `shop_db`.`products`
+mysql> ROLLBACK;
+mysql> SELECT COUNT(*) AS order_1006_exists FROM orders WHERE Order_ID = 1006;
++-------------------+
+| order_1006_exists |
++-------------------+
+|                 0 |
++-------------------+
+mysql> SELECT Product_ID, Stock_Qty FROM products WHERE Product_ID = 'P5';
++------------+-----------+
+| Product_ID | Stock_Qty |
++------------+-----------+
+| P5         |        15 |
++------------+-----------+
+
+===== Step 7 - Transaction 3: SAVEPOINT (partial rollback) =====
+mysql> START TRANSACTION;
+mysql> INSERT INTO orders (Order_ID, Customer_ID, Order_Date) VALUES (1007, 'C101', '2026-01-17');
+mysql> INSERT INTO order_items VALUES (1007, 'P1', 1);
+mysql> UPDATE products SET Stock_Qty = Stock_Qty - 1 WHERE Product_ID = 'P1';
+mysql> SAVEPOINT item1_done;
+mysql> INSERT INTO order_items VALUES (1007, 'P3', 1);
+mysql> UPDATE products SET Stock_Qty = Stock_Qty - 1 WHERE Product_ID = 'P3';
+mysql> SELECT * FROM order_items WHERE Order_ID = 1007;
++----------+------------+----------+
+| Order_ID | Product_ID | Quantity |
++----------+------------+----------+
+|     1007 | P1         |        1 |
+|     1007 | P3         |        1 |
++----------+------------+----------+
+mysql> ROLLBACK TO SAVEPOINT item1_done;
+mysql> COMMIT;
+mysql> SELECT * FROM order_items WHERE Order_ID = 1007;
++----------+------------+----------+
+| Order_ID | Product_ID | Quantity |
++----------+------------+----------+
+|     1007 | P1         |        1 |
++----------+------------+----------+
+mysql> SELECT Product_ID, Stock_Qty FROM products WHERE Product_ID IN ('P1','P3');
++------------+-----------+
+| Product_ID | Stock_Qty |
++------------+-----------+
+| P1         |        49 |
+| P3         |        20 |
++------------+-----------+

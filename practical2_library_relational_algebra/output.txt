@@ -1,0 +1,132 @@
+===== Step 1 - Create the relations with integrity constraints =====
++----------------------+
+| Tables_in_library_db |
++----------------------+
+| book                 |
+| issue                |
+| student              |
++----------------------+
+
+===== Step 2 - Insert sample data =====
++----------+-------+--------+
+| students | books | issues |
++----------+-------+--------+
+|        7 |     8 |     10 |
++----------+-------+--------+
+
+===== Step 3 - Keys identified in the implemented schema =====
+mysql> SELECT TABLE_NAME, CONSTRAINT_NAME, CONSTRAINT_TYPE
+    -> FROM information_schema.TABLE_CONSTRAINTS
+    -> WHERE TABLE_SCHEMA='library_db' AND CONSTRAINT_TYPE IN ('PRIMARY KEY','UNIQUE','FOREIGN KEY')
+    -> ORDER BY TABLE_NAME, FIELD(CONSTRAINT_TYPE,'PRIMARY KEY','UNIQUE','FOREIGN KEY');
++------------+--------------------+-----------------+
+| TABLE_NAME | CONSTRAINT_NAME    | CONSTRAINT_TYPE |
++------------+--------------------+-----------------+
+| book       | PRIMARY            | PRIMARY KEY     |
+| issue      | PRIMARY            | PRIMARY KEY     |
+| issue      | uq_issue_candidate | UNIQUE          |
+| issue      | fk_issue_book      | FOREIGN KEY     |
+| issue      | fk_issue_student   | FOREIGN KEY     |
+| student    | PRIMARY            | PRIMARY KEY     |
++------------+--------------------+-----------------+
+
+===== Step 4 - Relational algebra expressions executed as SQL =====
+mysql> SELECT * FROM student;
++------------+--------------+------------+
+| Student_ID | Student_Name | Department |
++------------+--------------+------------+
+|          1 | Aarav Sharma | CSE        |
+|          2 | Diya Patel   | CSE        |
+|          3 | Rohan Verma  | IT         |
+|          4 | Sneha Joshi  | IT         |
+|          5 | Kabir Singh  | ECE        |
+|          6 | Ananya Gupta | CSE        |
+|          7 | Vivaan Mehta | ECE        |
++------------+--------------+------------+
+mysql> SELECT DISTINCT s.Student_ID, s.Student_Name, s.Department
+    -> FROM student s NATURAL JOIN issue i;
++------------+--------------+------------+
+| Student_ID | Student_Name | Department |
++------------+--------------+------------+
+|          1 | Aarav Sharma | CSE        |
+|          2 | Diya Patel   | CSE        |
+|          3 | Rohan Verma  | IT         |
+|          4 | Sneha Joshi  | IT         |
+|          5 | Kabir Singh  | ECE        |
+|          6 | Ananya Gupta | CSE        |
++------------+--------------+------------+
+mysql> SELECT * FROM book WHERE Price > 500;
++---------+----------------------------------+----------------------+--------+
+| Book_ID | Book_Name                        | Author               | Price  |
++---------+----------------------------------+----------------------+--------+
+|     101 | Database System Concepts         | Silberschatz, Korth  | 799.00 |
+|     102 | Fundamentals of Database Systems | Elmasri, Navathe     | 699.00 |
+|     104 | Operating System Concepts        | Silberschatz, Galvin | 749.00 |
+|     105 | Computer Networks                | Andrew Tanenbaum     | 650.00 |
+|     108 | Data Structures Using C          | Reema Thareja        | 520.00 |
++---------+----------------------------------+----------------------+--------+
+mysql> SELECT DISTINCT s.Student_Name
+    -> FROM student s JOIN issue i ON s.Student_ID = i.Student_ID
+    ->                JOIN book  b ON b.Book_ID    = i.Book_ID
+    -> WHERE b.Book_Name = 'Database System Concepts';
++--------------+
+| Student_Name |
++--------------+
+| Aarav Sharma |
+| Diya Patel   |
+| Ananya Gupta |
++--------------+
+
+===== Step 5 - Selection, Projection and Join demonstrated one at a time =====
+mysql> SELECT * FROM student WHERE Department = 'CSE';
++------------+--------------+------------+
+| Student_ID | Student_Name | Department |
++------------+--------------+------------+
+|          1 | Aarav Sharma | CSE        |
+|          2 | Diya Patel   | CSE        |
+|          6 | Ananya Gupta | CSE        |
++------------+--------------+------------+
+mysql> SELECT DISTINCT Department FROM student;
++------------+
+| Department |
++------------+
+| CSE        |
+| IT         |
+| ECE        |
++------------+
+mysql> SELECT i.Issue_ID, s.Student_Name, i.Book_ID, i.Issue_Date
+    -> FROM issue i JOIN student s ON s.Student_ID = i.Student_ID
+    -> WHERE i.Issue_ID <= 4;
++----------+--------------+---------+------------+
+| Issue_ID | Student_Name | Book_ID | Issue_Date |
++----------+--------------+---------+------------+
+|        1 | Aarav Sharma |     101 | 2026-01-05 |
+|        2 | Aarav Sharma |     103 | 2026-01-12 |
+|        3 | Diya Patel   |     101 | 2026-01-06 |
+|        4 | Rohan Verma  |     105 | 2026-01-08 |
++----------+--------------+---------+------------+
+mysql> SELECT s.Student_Name, b.Book_Name
+    -> FROM student s JOIN issue i ON s.Student_ID = i.Student_ID
+    ->                JOIN book b  ON b.Book_ID = i.Book_ID
+    -> WHERE s.Department = 'CSE'
+    -> ORDER BY s.Student_Name;
++--------------+----------------------------+
+| Student_Name | Book_Name                  |
++--------------+----------------------------+
+| Aarav Sharma | Database System Concepts   |
+| Aarav Sharma | The C Programming Language |
+| Ananya Gupta | Database System Concepts   |
+| Ananya Gupta | Data Structures Using C    |
+| Diya Patel   | Database System Concepts   |
+| Diya Patel   | Let Us C                   |
++--------------+----------------------------+
+
+===== Step 6 - Integrity constraints in action =====
+mysql> INSERT INTO issue (Student_ID, Book_ID, Issue_Date) VALUES (99, 101, '2026-02-01');
+ERROR 1452 (23000): Cannot add or update a child row: a foreign key constraint fails (`library_db`.`issue`, CONSTRAINT `fk_issue_student` FOREIGN KEY (`Student_ID`) REFERENCES `student` (`Student_ID`) ON UPDATE CASCADE)
+mysql> DELETE FROM book WHERE Book_ID = 101;
+ERROR 1451 (23000): Cannot delete or update a parent row: a foreign key constraint fails (`library_db`.`issue`, CONSTRAINT `fk_issue_book` FOREIGN KEY (`Book_ID`) REFERENCES `book` (`Book_ID`) ON UPDATE CASCADE)
+mysql> INSERT INTO book VALUES (109, 'Free Book', 'Nobody', -10);
+ERROR 4025 (23000): CONSTRAINT `book.Price` failed for `library_db`.`book`
+mysql> INSERT INTO issue (Student_ID, Book_ID, Issue_Date) VALUES (1, 101, '2026-01-05');
+ERROR 1062 (23000): Duplicate entry '1-101-2026-01-05' for key 'uq_issue_candidate'
